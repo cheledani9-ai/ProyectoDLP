@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>BiblioSys — Simulador Visual</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e1117;--panel:#161b27;--card:#1e2535;--border:#252d40;
+  --text:#dde4f0;--muted:#5a6480;--dim:#2a3248;
+  --blue:#4f8ef7;--blue-b:#1c2d52;
+  --green:#3ecf78;--green-b:#0e2a1a;
+  --amber:#f5a623;--amber-b:#2d1e08;
+  --red:#f05252;--red-b:#2d0f0f;
+  --teal:#2dd4bf;--purple:#a78bfa;
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;height:100vh;overflow:hidden}
+/* LAYOUT */
+.root{display:grid;grid-template-rows:48px 1fr;height:100vh}
+.topbar{background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px}
+.t-logo{font-weight:600;font-size:14px;letter-spacing:.02em}
+.t-file{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--blue-b);color:var(--blue);padding:2px 8px;border-radius:4px}
+.t-phase{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--amber-b);color:var(--amber);padding:2px 8px;border-radius:4px;margin-left:4px}
+.t-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);margin-left:auto}
+.t-status{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.main{display:grid;grid-template-columns:300px 1fr 280px;overflow:hidden;height:100%}
+/* PANELS */
+.panel{background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+.panel-left{border-right:1px solid var(--border)}
+.panel-right{border-left:1px solid var(--border)}
+.ph{padding:10px 14px;border-bottom:1px solid var(--border);font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0}
+.ph b{color:var(--text);font-weight:600}
+/* CODE */
+.code-area{overflow-y:auto;flex:1;padding:6px 0}
+.cl{display:flex;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.75;transition:background .15s}
+.cl-n{min-width:36px;text-align:right;padding:0 8px;color:var(--muted);font-size:10px;flex-shrink:0;padding-top:1px;user-select:none}
+.cl-c{flex:1;padding-right:12px;white-space:pre}
+.cl.hl-active{background:#2a2210;border-left:2px solid var(--amber)}
+.cl.hl-active .cl-n{color:var(--amber)}
+.cl.hl-wait{background:#0d2020;border-left:2px solid var(--teal);animation:pw 1s ease-in-out infinite}
+.cl.hl-wait .cl-n{color:var(--teal)}
+.cl.hl-ok{background:#0e2518;border-left:2px solid var(--green)}
+.cl.hl-ok .cl-n{color:var(--green)}
+.cl.hl-err{background:#2a0e0e;border-left:2px solid var(--red)}
+@keyframes pw{0%,100%{opacity:1}50%{opacity:.55}}
+/* syntax */
+.kw{color:#c792ea}.fn{color:#82aaff}.st{color:#c3e88d}.cm{color:#456078}.nm{color:#f78c6c}.bl{color:#89ddff}
+/* TERMINAL */
+.center{display:flex;flex-direction:column;overflow:hidden}
+.term{background:#090b0f;flex:1;overflow:hidden;display:flex;flex-direction:column}
+.term-bar{background:#111420;padding:8px 12px;display:flex;align-items:center;gap:5px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dot{width:10px;height:10px;border-radius:50%}
+.tl{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-left:6px}
+.term-body{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.85;padding:14px 18px;overflow-y:auto;flex:1}
+.tg{color:#82aaff;font-weight:600}.tsp{color:#2a3550}.tok{color:#3ecf78}.terr{color:#f05252}
+.twarn{color:#f5a623}.tinfo{color:#2dd4bf}.tmut{color:#5a6480}.tinp{color:#c3e88d}
+.tcur{display:inline-block;width:7px;height:13px;background:#3ecf78;vertical-align:middle;animation:bc .9s step-end infinite}
+@keyframes bc{0%,100%{opacity:1}50%{opacity:0}}
+/* EXPLAIN */
+.explain{background:var(--card);border:1px solid var(--border);border-radius:8px;margin:10px 14px;padding:10px 12px;font-size:12px;line-height:1.7;color:var(--muted);flex-shrink:0}
+.explain .etitle{font-weight:600;font-size:12px;color:var(--text);margin-bottom:4px}
+.hi{color:var(--amber);font-family:'JetBrains Mono',monospace;font-size:10.5px;background:var(--amber-b);padding:0 3px;border-radius:3px}
+.ok{color:var(--green)}.er{color:var(--red)}
+/* CONTROLS */
+.controls{background:var(--panel);border-top:1px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+.btn{font-family:'Inter',sans-serif;font-size:12px;font-weight:500;padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;transition:all .15s}
+.btn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-p{background:var(--blue-b);border-color:#253868;color:var(--blue)}
+.btn-p:hover:not(:disabled){background:#1e2f58}
+.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.obtn{font-family:'JetBrains Mono',monospace;font-size:10px;padding:5px 3px;border-radius:5px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s;text-align:center}
+.obtn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.obtn:disabled{opacity:.3;cursor:not-allowed}
+.obtn.aop{border-color:var(--amber);color:var(--amber);background:var(--amber-b)}
+/* STATE PANEL */
+.state-panel{overflow-y:auto}
+.ss{border-bottom:1px solid var(--border);padding:10px 12px}
+.slbl{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #1a2030;font-size:11px}
+.sr:last-child{border-bottom:none}
+.sk{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10px}
+.sv{font-family:'JetBrains Mono',monospace;font-size:10px;max-width:155px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv.ok{color:var(--green)}.sv.er{color:var(--red)}.sv.wa{color:var(--amber)}.sv.in{color:var(--blue)}.sv.dm{color:var(--dim)}
+.badge{display:inline-block;font-size:9px;font-family:'JetBrains Mono',monospace;padding:2px 6px;border-radius:3px}
+.b-ok{background:var(--green-b);color:var(--green);border:1px solid #1a3d28}
+.b-er{background:var(--red-b);color:var(--red);border:1px solid #3d1a1a}
+.b-wa{background:var(--amber-b);color:var(--amber);border:1px solid #3d2808}
+.b-in{background:var(--blue-b);color:var(--blue);border:1px solid #253868}
+.b-dm{background:var(--dim);color:var(--muted);border:1px solid var(--border)}
+.sf{display:flex;align-items:center;gap:5px;padding:4px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10px;border:1px solid var(--border);background:var(--card);margin-bottom:3px}
+.sf.top{background:var(--blue-b);border-color:#253868;color:var(--blue)}
+.sf-n{flex:1}.sf-l{color:var(--muted)}
+.sa{text-align:center;color:var(--dim);font-size:9px;margin:-1px 0}
+.dbi{font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 6px;border-radius:3px;margin-bottom:2px;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+.dbi.hl{border-color:var(--amber);color:var(--amber);background:var(--amber-b)}
+.dbi.ch{border-color:var(--green);color:var(--green);background:var(--green-b)}
+.db-scroll{max-height:160px;overflow-y:auto}
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(3px)}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px;width:340px}
+.modal h3{font-size:14px;margin-bottom:5px}
+.modal p{font-size:11px;color:var(--muted);margin-bottom:12px;font-family:'JetBrains Mono',monospace}
+.modal input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:9px 11px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none}
+.modal input:focus{border-color:var(--blue)}
+.modal .mr{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="root">
+
+<div class="topbar">
+  <div class="t-logo">BiblioSys</div>
+  <div class="t-file">sistemabiblioteca2.py</div>
+  <div class="t-phase" id="t-phase">INICIO</div>
+  <div class="t-dot" id="t-dot"></div>
+  <div class="t-status" id="t-status">listo</div>
+</div>
+
+<div class="main">
+
+  <!-- LEFT: CODE -->
+  <div class="panel panel-left">
+    <div class="ph"><b>Código activo</b> — línea resaltada = ejecutándose ahora</div>
+    <div class="code-area" id="code-area"></div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+    <div class="term">
+      <div class="term-bar">
+        <div class="dot" style="background:#ff5f56"></div>
+        <div class="dot" style="background:#ffbd2e"></div>
+        <div class="dot" style="background:#27c93f"></div>
+        <span class="tl">python sistemabiblioteca2.py</span>
+      </div>
+      <div class="term-body" id="term-body">
+        <span class="tmut">Presiona "Iniciar programa" para comenzar.</span>
+      </div>
+    </div>
+
+    <div class="explain" id="explain-box">
+      <div class="etitle">¿Qué está pasando?</div>
+      <div id="explain-text">Presiona <span class="hi">Iniciar programa</span> para iniciar la simulación paso a paso.</div>
+    </div>
+
+    <div class="controls">
+      <div class="btn-row">
+        <button class="btn btn-p" id="btn-ini" onclick="iniciar()">▶ Iniciar programa</button>
+        <button class="btn" id="btn-sig" onclick="siguientePaso()" disabled>Siguiente paso →</button>
+        <button class="btn" onclick="reiniciar()">⟳ Reiniciar</button>
+      </div>
+      <div style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace">Operaciones rápidas (disponibles tras el login):</div>
+      <div class="ops">
+        <button class="obtn" id="ob1" onclick="opRapida('catalogo')" disabled>1. Catálogo</button>
+        <button class="obtn" id="ob2" onclick="opRapida('prestamos')" disabled>2. Préstamos</button>
+        <button class="obtn" id="ob3" onclick="opRapida('pedirLibro')" disabled>3. Pedir libro</button>
+        <button class="obtn" id="ob4" onclick="opRapida('devolver')" disabled>4. Devolver</button>
+        <button class="obtn" id="ob5" onclick="opRapida('historial')" disabled>5. Historial</button>
+        <button class="obtn" id="ob6" onclick="opRapida('admin')" disabled>6. Admin</button>
+        <button class="obtn" id="ob0" onclick="opRapida('logout')" disabled>0. Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: STATE -->
+  <div class="panel panel-right state-panel">
+    <div class="ph"><b>Estado en tiempo real</b></div>
+
+    <div class="ss">
+      <div class="slbl">Programa</div>
+      <div class="sr"><span class="sk">fase</span><span class="sv" id="sv-fase"><span class="badge b-dm">inicio</span></span></div>
+      <div class="sr"><span class="sk">función activa</span><span class="sv in" id="sv-fn">—</span></div>
+      <div class="sr"><span class="sk">línea activa</span><span class="sv wa" id="sv-ln">—</span></div>
+      <div class="sr"><span class="sk">esperando input</span><span class="sv" id="sv-wait"><span class="badge b-dm">no</span></span></div>
+    </div>
+
+    <div class="ss">
+      <div class="slbl">Variables globales</div>
+      <div class="sr"><span class="sk">usuario_actual</span><span class="sv" id="sv-ua">None</span></div>
+      <div class="sr"><span class="sk">→ rol</span><span class="sv" id="sv-rol">—</span></div>
+      <div class="sr"><span class="sk">contador_prestamo</span><span class="sv wa" id="sv-cp">3</span></div>
+      <div class="sr"><span class="sk">contador_libro</span><span class="sv wa" id="sv-cl">9</span></div>
+    </div>
+
+    <div class="ss">
+      <div class="slbl">Variables locales — login()</div>
+      <div class="sr"><span class="sk">carnet</span><span class="sv" id="sv-car">—</span></div>
+      <div class="sr"><span class="sk">password</span><span class="sv" id="sv-pas">—</span></div>
+      <div class="sr"><span class="sk">encontrado</span><span class="sv" id="sv-enc">None</span></div>
+      <div class="sr"><span class="sk">retorna</span><span class="sv" id="sv-ret">—</span></div>
+    </div>
+
+    <div class="ss">
+      <div class="slbl">Call stack</div>
+      <div id="call-stack"><div class="dbi">— vacío —</div></div>
+    </div>
+
+    <div class="ss">
+      <div class="slbl">Libros</div>
+      <div class="db-scroll" id="db-libros"></div>
+    </div>
+
+    <div class="ss">
+      <div class="slbl">Préstamos</div>
+      <div class="db-scroll" id="db-prestamos"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <h3 id="modal-h">Ingresa un valor</h3>
+    <p id="modal-p">campo:</p>
+    <input type="text" id="modal-inp" autocomplete="off">
+    <div class="mr">
+      <button class="btn" onclick="cancelarModal()">Cancelar</button>
+      <button class="btn btn-p" onclick="confirmarModal()">Confirmar ↵</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATOS
+// ═══════════════════════════════════════════════
+const USUARIOS_ORIG = [
+  {carnet:'admin',    nombre:'Administrador', password:'admin123',      rol:'admin',      carrera:'Sistema'},
+  {carnet:'170926',   nombre:'Daniel Monico', password:'estudiante123', rol:'estudiante', carrera:'Ing. Sistemas'},
+  {carnet:'2024-002', nombre:'Ana López',     password:'est002',        rol:'estudiante', carrera:'Arquitectura'},
+  {carnet:'2024-003', nombre:'Luis Martínez', password:'est003',        rol:'estudiante', carrera:'Administración'},
+];
+
+function initData() {
+  return {
+    libros: [
+      {id:1,titulo:'Clean Code',           autor:'Robert C. Martin',    disponible:true},
+      {id:2,titulo:'El Quijote',           autor:'Miguel de Cervantes', disponible:true},
+      {id:3,titulo:'Sapiens',              autor:'Yuval Noah Harari',   disponible:false},
+      {id:4,titulo:'Cien Años de Soledad', autor:'Gabriel García M.',   disponible:true},
+      {id:5,titulo:'Intro. Algoritmos',    autor:'Cormen et al.',       disponible:true},
+      {id:6,titulo:'El Alquimista',        autor:'Paulo Coelho',        disponible:false},
+      {id:7,titulo:'Fisica Universitaria', autor:'Sears & Zemansky',    disponible:true},
+      {id:8,titulo:'Calculo Diferencial',  autor:'James Stewart',       disponible:true},
+    ],
+    prestamos: [
+      {id:1,libro_id:3,carnet:'2024-001',fecha_prestamo:'2025-05-20',fecha_devolucion:'2025-06-03',estado:'activo'},
+      {id:2,libro_id:6,carnet:'2024-002',fecha_prestamo:'2025-05-18',fecha_devolucion:'2025-06-01',estado:'activo'},
+    ],
+    historial: [
+      {tipo:'prestamo',   descripcion:"Carlos Perez solicitó 'Sapiens'",            fecha:'2025-05-20'},
+      {tipo:'prestamo',   descripcion:"Ana Lopez solicitó 'El Alquimista'",          fecha:'2025-05-18'},
+      {tipo:'devolucion', descripcion:"Luis Martinez devolvió 'Calculo Diferencial'",fecha:'2025-04-24'},
+    ],
+    cPrestamo: 3,
+    cLibro: 9,
+  };
+}
+
+let D = initData();
+let usuarioActual = null;
+let loggedIn = false;
+let modalCb = null;
+let pasoActual = 0; // para el login paso a paso
+let tmpCarnet = '', tmpPass = '';
+
+// ═══════════════════════════════════════════════
+// SECCIONES DE CÓDIGO
+// ═══════════════════════════════════════════════
+const SECS = {
+  inicio:[
+    {n:1133,c:'<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>: <span class="fn">main</span>()'},
+    {n:1061,c:'<span class="kw">def</span> <span class="fn">main</span>():'},
+    {n:1065,c:'    print(<span class="st">"Iniciando BiblioSys..."</span>)'},
+    {n:1074,c:'    <span class="kw">while True</span>:  <span class="cm"># bucle EXTERNO</span>'},
+    {n:1078,c:'        exito = <span class="fn">login</span>()'},
+  ],
+  login:[
+    {n:417, c:'<span class="kw">def</span> <span class="fn">login</span>():'},
+    {n:430, c:'    <span class="kw">global</span> usuario_actual'},
+    {n:432, c:'    <span class="fn">limpiar_pantalla</span>()  <span class="cm"># limpia terminal</span>'},
+    {n:441, c:'    carnet = <span class="fn">input</span>(<span class="st">"Carnet: "</span>).strip()'},
+    {n:442, c:'    password = <span class="fn">input</span>(<span class="st">"Contraseña: "</span>).strip()'},
+    {n:445, c:'    encontrado = <span class="bl">None</span>'},
+    {n:446, c:'    <span class="kw">for</span> u <span class="kw">in</span> usuarios:'},
+    {n:447, c:'        <span class="kw">if</span> u[<span class="st">"carnet"</span>] == carnet <span class="kw">and</span> \\'},
+    {n:448, c:'           u[<span class="st">"password"</span>] == password:'},
+    {n:448, c:'            encontrado = u'},
+    {n:449, c:'            <span class="kw">break</span>  <span class="cm"># para el for</span>'},
+    {n:451, c:'    <span class="kw">if</span> encontrado:'},
+    {n:454, c:'        usuario_actual = encontrado'},
+    {n:457, c:'        <span class="kw">return True</span>  <span class="cm"># éxito</span>'},
+    {n:462, c:'        <span class="kw">return False</span>  <span class="cm"># fallo</span>'},
+  ],
+  menu:[
+    {n:1094,c:'        <span class="kw">while True</span>:  <span class="cm"># bucle menú</span>'},
+    {n:1095,c:'            opcion = <span class="fn">menu_principal</span>()'},
+    {n:1098,c:'            <span class="kw">if</span> opcion == <span class="st">"1"</span>: <span class="fn">ver_catalogo</span>()'},
+    {n:1100,c:'            <span class="kw">elif</span> opcion == <span class="st">"2"</span>: <span class="fn">ver_prestamos</span>()'},
+    {n:1102,c:'            <span class="kw">elif</span> opcion == <span class="st">"3"</span>: <span class="fn">solicitar_prestamo</span>()'},
+    {n:1104,c:'            <span class="kw">elif</span> opcion == <span class="st">"4"</span>: <span class="fn">devolver_libro</span>()'},
+    {n:1106,c:'            <span class="kw">elif</span> opcion == <span class="st">"5"</span>: <span class="fn">ver_historial</span>()'},
+    {n:1108,c:'            <span class="kw">elif</span> opcion == <span class="st">"6"</span>: <span class="fn">panel_admin</span>()'},
+    {n:1112,c:'            <span class="kw">elif</span> opcion == <span class="st">"0"</span>: <span class="kw">break</span>  <span class="cm"># logout</span>'},
+  ],
+  catalogo:[
+    {n:511,c:'<span class="kw">def</span> <span class="fn">ver_catalogo</span>():'},
+    {n:516,c:'    <span class="fn">limpiar_pantalla</span>(); <span class="fn">separador</span>(<span class="st">"CATÁLOGO"</span>)'},
+    {n:527,c:'    <span class="kw">for</span> libro <span class="kw">in</span> libros:'},
+    {n:529,c:'        estado = <span class="st">"Disponible"</span> <span class="kw">if</span> libro[<span class="st">"disponible"</span>] <span class="kw">else</span> <span class="st">"Prestado"</span>'},
+    {n:533,c:'        titulo = libro[<span class="st">"titulo"</span>][:<span class="nm">33</span>]  <span class="cm"># recorta texto largo</span>'},
+    {n:536,c:'        print(f<span class="st">"  {id} {titulo} {estado}"</span>)'},
+    {n:542,c:'    total_disp = <span class="fn">sum</span>(<span class="nm">1</span> <span class="kw">for</span> l <span class="kw">in</span> libros <span class="kw">if</span> l[<span class="st">"disponible"</span>])'},
+    {n:545,c:'    <span class="fn">pausar</span>()'},
+  ],
+  prestamos:[
+    {n:552,c:'<span class="kw">def</span> <span class="fn">ver_prestamos</span>():'},
+    {n:563,c:'    activos = [p <span class="kw">for</span> p <span class="kw">in</span> prestamos <span class="kw">if</span> p[<span class="st">"estado"</span>] == <span class="st">"activo"</span>]'},
+    {n:566,c:'    <span class="kw">if not</span> activos: <span class="kw">return</span>'},
+    {n:574,c:'    <span class="kw">for</span> p <span class="kw">in</span> activos:'},
+    {n:577,c:'        libro = <span class="fn">buscar_libro_por_id</span>(p[<span class="st">"libro_id"</span>])'},
+    {n:578,c:'        usuario = <span class="fn">buscar_usuario_por_carnet</span>(p[<span class="st">"carnet"</span>])'},
+    {n:585,c:'        print(f<span class="st">"  {id} {titulo} {nombre} {fecha}"</span>)'},
+    {n:589,c:'    <span class="fn">pausar</span>()'},
+  ],
+  pedirLibro:[
+    {n:600,c:'<span class="kw">def</span> <span class="fn">solicitar_prestamo</span>():'},
+    {n:612,c:'    <span class="kw">global</span> contador_prestamo'},
+    {n:618,c:'    disponibles = [l <span class="kw">for</span> l <span class="kw">in</span> libros <span class="kw">if</span> l[<span class="st">"disponible"</span>]]'},
+    {n:639,c:'    id_libro = <span class="fn">int</span>(<span class="fn">input</span>(<span class="st">"ID del libro: "</span>).strip())'},
+    {n:652,c:'    libro = <span class="fn">buscar_libro_por_id</span>(id_libro)'},
+    {n:671,c:'    <span class="kw">if</span> usuario_actual[<span class="st">"rol"</span>] == <span class="st">"estudiante"</span>:'},
+    {n:673,c:'        carnet_est = usuario_actual[<span class="st">"carnet"</span>]'},
+    {n:693,c:'    hoy = <span class="fn">date.today</span>()'},
+    {n:694,c:'    fecha_dev = hoy + <span class="fn">timedelta</span>(days=<span class="nm">15</span>)'},
+    {n:705,c:'    confirmar = <span class="fn">input</span>(<span class="st">"¿Confirmar? (s/n): "</span>)'},
+    {n:717,c:'    nuevo_prestamo = {<span class="st">"id"</span>: contador_prestamo, ...}'},
+    {n:726,c:'    prestamos.append(nuevo_prestamo)'},
+    {n:727,c:'    contador_prestamo += <span class="nm">1</span>'},
+    {n:730,c:'    libro[<span class="st">"disponible"</span>] = <span class="bl">False</span>'},
+    {n:746,c:'    <span class="fn">generar_comprobante</span>(nuevo_prestamo, libro, est)'},
+  ],
+  devolver:[
+    {n:755,c:'<span class="kw">def</span> <span class="fn">devolver_libro</span>():'},
+    {n:765,c:'    activos = [p <span class="kw">for</span> p <span class="kw">in</span> prestamos <span class="kw">if</span> p[<span class="st">"estado"</span>] == <span class="st">"activo"</span>]'},
+    {n:786,c:'    id_prestamo = <span class="fn">int</span>(<span class="fn">input</span>(<span class="st">"ID a devolver: "</span>))'},
+    {n:797,c:'    <span class="kw">for</span> p <span class="kw">in</span> prestamos:'},
+    {n:799,c:'        <span class="kw">if</span> p[<span class="st">"id"</span>] == id_prestamo <span class="kw">and</span> p[<span class="st">"estado"</span>] == <span class="st">"activo"</span>:'},
+    {n:815,c:'    prestamo[<span class="st">"estado"</span>] = <span class="st">"devuelto"</span>'},
+    {n:820,c:'    libro[<span class="st">"disponible"</span>] = <span class="bl">True</span>'},
+    {n:831,c:'    <span class="fn">pausar</span>()'},
+  ],
+  historial:[
+    {n:838,c:'<span class="kw">def</span> <span class="fn">ver_historial</span>():'},
+    {n:857,c:'    <span class="kw">for</span> evento <span class="kw">in</span> <span class="fn">reversed</span>(historial):'},
+    {n:858,c:'        tipo = evento[<span class="st">"tipo"</span>].upper()'},
+    {n:861,c:'        icono = <span class="st">">>"</span> <span class="cm"># o "<<" o "++"</span>'},
+    {n:868,c:'        print(f<span class="st">"  {icono} {tipo} {fecha} {desc}"</span>)'},
+    {n:872,c:'    <span class="fn">pausar</span>()'},
+  ],
+  admin:[
+    {n:880,c:'<span class="kw">def</span> <span class="fn">panel_admin</span>():'},
+    {n:888,c:'    <span class="kw">while True</span>:  <span class="cm"># submenú propio</span>'},
+    {n:897,c:'        opcion = <span class="fn">pedir_opcion</span>([<span class="st">"1"</span>,<span class="st">"2"</span>,<span class="st">"3"</span>,<span class="st">"0"</span>])'},
+    {n:900,c:'        <span class="kw">if</span> opcion == <span class="st">"1"</span>: <span class="fn">registrar_estudiante</span>()'},
+    {n:902,c:'        <span class="kw">elif</span> opcion == <span class="st">"2"</span>: <span class="fn">ver_usuarios</span>()'},
+    {n:904,c:'        <span class="kw">elif</span> opcion == <span class="st">"3"</span>: <span class="fn">agregar_libro</span>()'},
+    {n:906,c:'        <span class="kw">elif</span> opcion == <span class="st">"0"</span>: <span class="kw">break</span>'},
+  ],
+  logout:[
+    {n:1112,c:'            <span class="kw">elif</span> opcion == <span class="st">"0"</span>:'},
+    {n:1114,c:'                print(<span class="st">f"Hasta luego, {nombre}"</span>)'},
+    {n:1116,c:'                <span class="kw">break</span>  <span class="cm"># sale del while INTERNO</span>'},
+    {n:1074,c:'    <span class="kw">while True</span>:  <span class="cm"># vuelve al bucle EXTERNO</span>'},
+    {n:1078,c:'        exito = <span class="fn">login</span>()  <span class="cm"># nuevo login</span>'},
+  ],
+};
+
+// ═══════════════════════════════════════════════
+// UTILIDADES UI
+// ═══════════════════════════════════════════════
+let secActual = 'inicio';
+let idxActual = -1;
+
+function renderCodigo(sec) {
+  secActual = sec;
+  idxActual = -1;
+  const lines = SECS[sec] || SECS['inicio'];
+  document.getElementById('code-area').innerHTML = lines.map((l,i) =>
+    `<div class="cl" id="cl-${i}"><span class="cl-n">${l.n}</span><span class="cl-c">${l.c}</span></div>`
+  ).join('');
+}
+
+function resaltarLinea(idx, cls='hl-active') {
+  // quitar resaltado anterior
+  document.querySelectorAll('.cl').forEach(el => {
+    el.className = 'cl';
+  });
+  const el = document.getElementById('cl-'+idx);
+  if (!el) return;
+  el.className = 'cl ' + cls;
+  el.scrollIntoView({block:'nearest', behavior:'smooth'});
+  idxActual = idx;
+  const lines = SECS[secActual] || [];
+  setSV('sv-ln', lines[idx] ? String(lines[idx].n) : '—');
+}
+
+function setSV(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+function setPhase(txt) { document.getElementById('t-phase').textContent = txt; }
+function setStatus(txt, color) {
+  const el = document.getElementById('t-status');
+  el.textContent = txt;
+  if (color) el.style.color = color;
+}
+function setWaiting(v) {
+  setSV('sv-wait', v ? '<span class="badge b-wa">sí — input()</span>' : '<span class="badge b-dm">no</span>');
+  const dot = document.getElementById('t-dot');
+  dot.style.background = v ? 'var(--amber)' : 'var(--green)';
+  dot.style.boxShadow = v ? '0 0 5px var(--amber)' : '0 0 5px var(--green)';
+  setStatus(v ? 'esperando input...' : 'ejecutando', v ? 'var(--amber)' : 'var(--teal)');
+}
+function setExplain(titulo, texto) {
+  document.querySelector('#explain-box .etitle').textContent = titulo;
+  document.getElementById('explain-text').innerHTML = texto;
+}
+function updateStack(frames) {
+  const cs = document.getElementById('call-stack');
+  if (!frames.length) { cs.innerHTML = '<div class="dbi">— vacío —</div>'; return; }
+  cs.innerHTML = [...frames].reverse().map((f,i,arr) =>
+    `<div class="sf ${i===0?'top':''}"><span class="sf-n">${f.fn}</span><span class="sf-l">L${f.ln}</span></div>` +
+    (i < arr.length-1 ? '<div class="sa">▲ llamó a</div>' : '')
+  ).join('');
+}
+function renderDB() {
+  document.getElementById('db-libros').innerHTML = D.libros.map(l =>
+    `<div class="dbi ${l.disponible?'':'hl'}">#${l.id} ${l.titulo.substring(0,16)} — ${l.disponible?'✓':'✗'}</div>`
+  ).join('');
+  document.getElementById('db-prestamos').innerHTML = D.prestamos.map(p =>
+    `<div class="dbi ${p.estado==='activo'?'hl':''}">${p.id}: L#${p.libro_id} ${p.estado}</div>`
+  ).join('');
+}
+function termClear() { document.getElementById('term-body').innerHTML = ''; }
+function tLine(html) {
+  const tb = document.getElementById('term-body');
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  tb.appendChild(d);
+  tb.scrollTop = tb.scrollHeight;
+}
+function tBlank() { tLine(''); }
+function tSep(t) {
+  if (t) tLine(`<span class="tsp">══════ </span><span class="tg">${t}</span><span class="tsp"> ══════</span>`);
+  else tLine(`<span class="tsp">${'═'.repeat(36)}</span>`);
+}
+function enableOps(on, rol) {
+  ['ob1','ob2','ob3','ob4','ob5','ob0'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !on;
+  });
+  const ob6 = document.getElementById('ob6');
+  if (ob6) ob6.disabled = !(on && rol === 'admin');
+}
+function deactivarOps() {
+  document.querySelectorAll('.obtn').forEach(b => b.classList.remove('aop'));
+}
+
+// ═══════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════
+function pedirInput(titulo, prompt, cb) {
+  modalCb = cb;
+  document.getElementById('modal-h').textContent = titulo;
+  document.getElementById('modal-p').textContent = prompt;
+  document.getElementById('modal-inp').value = '';
+  document.getElementById('overlay').classList.remove('hidden');
+  setWaiting(true);
+  document.getElementById('btn-sig').disabled = true;
+  setTimeout(() => document.getElementById('modal-inp').focus(), 50);
+}
+function confirmarModal() {
+  const val = document.getElementById('modal-inp').value.trim();
+  document.getElementById('overlay').classList.add('hidden');
+  setWaiting(false);
+  document.getElementById('btn-sig').disabled = loggedIn ? true : false;
+  if (modalCb) { const cb = modalCb; modalCb = null; cb(val); }
+}
+function cancelarModal() {
+  document.getElementById('overlay').classList.add('hidden');
+  setWaiting(false);
+  if (modalCb) { const cb = modalCb; modalCb = null; cb(''); }
+}
+document.getElementById('modal-inp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmarModal();
+});
+
+// ═══════════════════════════════════════════════
+// REINICIAR
+// ═══════════════════════════════════════════════
+function reiniciar() {
+  D = initData();
+  usuarioActual = null;
+  loggedIn = false;
+  pasoActual = 0;
+  tmpCarnet = ''; tmpPass = '';
+  termClear();
+  renderCodigo('inicio');
+  renderDB();
+  setSV('sv-ua','None'); setSV('sv-rol','—'); setSV('sv-cp','3'); setSV('sv-cl','9');
+  setSV('sv-car','—'); setSV('sv-pas','—'); setSV('sv-enc','None'); setSV('sv-ret','—');
+  setSV('sv-fn','—'); setSV('sv-ln','—'); setSV('sv-fase','<span class="badge b-dm">inicio</span>');
+  setSV('sv-wait','<span class="badge b-dm">no</span>');
+  updateStack([]);
+  setPhase('INICIO');
+  setStatus('listo');
+  setExplain('¿Qué está pasando?','Presiona <span class="hi">Iniciar programa</span> para comenzar.');
+  document.getElementById('btn-ini').disabled = false;
+  document.getElementById('btn-sig').disabled = true;
+  enableOps(false);
+  deactivarOps();
+}
+
+// ═══════════════════════════════════════════════
+// FLUJO PRINCIPAL — paso a paso
+// ═══════════════════════════════════════════════
+let pasosFlujo = [];
+let idxFlujo = 0;
+
+function iniciar() {
+  document.getElementById('btn-ini').disabled = true;
+  termClear();
+  renderCodigo('inicio');
+  tLine('<span class="tmut">$ python sistemabiblioteca2.py</span>');
+
+  pasosFlujo = [
+    {
+      fn:'inicio', idx:0, stack:[{fn:'__main__',ln:1133}],
+      phase:'INICIO', fase:'<span class="badge b-dm">inicio</span>',
+      titulo:'if __name__ == "__main__" — línea 1133',
+      texto:'Python evalúa esta condición. Como estás ejecutando el archivo directamente, <span class="hi">__name__</span> vale <span class="ok">"__main__"</span>, la condición es True y se llama a <span class="hi">main()</span>.',
+      action: null
+    },
+    {
+      fn:'inicio', idx:1, stack:[{fn:'__main__',ln:1133},{fn:'main()',ln:1061}],
+      phase:'main()', fase:'<span class="badge b-in">main()</span>',
+      titulo:'def main(): — línea 1061',
+      texto:'Python entra a la función <span class="hi">main()</span>. Imprime el mensaje de inicio. Luego abre el <span class="hi">while True</span> externo que mantiene el programa vivo.',
+      action: () => { tLine('<span class="tmut">  Iniciando BiblioSys...</span>'); tLine('<span class="tmut">  Cuentas: admin/admin123 | 170926/estudiante123</span>'); tBlank(); }
+    },
+    {
+      fn:'inicio', idx:3, stack:[{fn:'__main__',ln:1133},{fn:'main()',ln:1074}],
+      phase:'main()', fase:'<span class="badge b-in">main()</span>',
+      titulo:'while True: — línea 1074 (bucle EXTERNO)',
+      texto:'Este bucle mantiene el programa vivo para siempre. Cada vez que alguien cierra sesión, el programa vuelve aquí y llama a <span class="hi">login()</span> de nuevo. Solo termina con un <span class="hi">break</span> cuando el usuario elige no reintentar.',
+      action: null
+    },
+    {
+      fn:'inicio', idx:4, stack:[{fn:'__main__',ln:1133},{fn:'main()',ln:1078}],
+      phase:'main()', fase:'<span class="badge b-in">main()</span>',
+      titulo:'exito = login() — línea 1078',
+      texto:'main() llama a la función <span class="hi">login()</span>. El control del programa salta adentro de esa función. La variable <span class="hi">exito</span> recibirá el resultado (True/False) cuando login() termine.',
+      action: () => { doLogin(); }
+    },
+  ];
+
+  idxFlujo = 0;
+  document.getElementById('btn-sig').disabled = false;
+}
+
+function siguientePaso() {
+  if (idxFlujo >= pasosFlujo.length) return;
+  const p = pasosFlujo[idxFlujo];
+  renderCodigo(p.fn);
+  resaltarLinea(p.idx);
+  updateStack(p.stack);
+  setSV('sv-fn', p.fn + '()');
+  setSV('sv-fase', p.fase);
+  setPhase(p.phase);
+  setExplain(p.titulo, p.texto);
+  if (p.action) p.action();
+  idxFlujo++;
+  if (idxFlujo >= pasosFlujo.length) document.getElementById('btn-sig').disabled = true;
+}
+
+// ═══════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════
+function doLogin() {
+  document.getElementById('btn-sig').disabled = true;
+  renderCodigo('login');
+
+  // Paso 1: def login()
+  resaltarLinea(0);
+  setSV('sv-fn','login()');
+  setSV('sv-fase','<span class="badge b-wa">login()</span>');
+  setPhase('login()');
+  updateStack([{fn:'__main__',ln:1133},{fn:'main()',ln:1078},{fn:'login()',ln:417}]);
+  setExplain('def login(): — línea 417','Python entra a la función login(). Esta es la "puerta de entrada" al sistema. Nadie puede usar el menú sin pasar por aquí.');
+
+  delay(400, () => {
+    resaltarLinea(1);
+    setExplain('global usuario_actual — línea 430','<span class="hi">global usuario_actual</span> le dice a Python: cuando modifiques esta variable aquí dentro, usa la que existe AFUERA de la función. Sin esta línea, el cambio se perdería al terminar login().');
+
+    delay(500, () => {
+      resaltarLinea(2);
+      setExplain('limpiar_pantalla() — línea 432','Llama a la función auxiliar que imprime líneas en blanco para limpiar la terminal. Luego <span class="hi">separador()</span> dibuja la línea decorativa de signos =.');
+      tSep();
+      tLine('<span class="tg">       BIBLIOTECA CENTRAL</span>');
+      tLine('<span class="tmut">     Sistema de Préstamos de Libros</span>');
+      tSep();
+      tBlank();
+
+      delay(500, () => {
+        resaltarLinea(3, 'hl-wait');
+        setExplain('input("Carnet: ").strip() — línea 441','<span class="hi">input()</span> DETIENE el programa y espera que el usuario escriba. El programa no avanza hasta que se presione Enter. <span class="hi">.strip()</span> elimina espacios accidentales al inicio y final.');
+        setWaiting(true);
+        tLine('<span class="tmut">  Carnet/Usuario: </span><span class="tcur"></span>');
+
+        pedirInput('Escribe el carnet de usuario',
+          'Prueba: admin | 170926 | 2024-002 | 2024-003 (o cualquier cosa)',
+          (val) => {
+            tmpCarnet = val;
+            setSV('sv-car', '"' + val + '"');
+            replaceCursor('<span class="tinp">' + (val||'(vacío)') + '</span>');
+            setWaiting(false);
+
+            resaltarLinea(4, 'hl-wait');
+            setExplain('input("Contraseña: ").strip() — línea 442','Mismo proceso: <span class="hi">input()</span> detiene el programa y espera la contraseña. En sistemas reales se usaría <span class="hi">getpass</span> para ocultar el texto.');
+            setWaiting(true);
+            tLine('<span class="tmut">  Contraseña: </span><span class="tcur"></span>');
+
+            pedirInput('Escribe la contraseña',
+              'Prueba: admin123 | estudiante123 | est002 | est003',
+              (val2) => {
+                tmpPass = val2;
+                setSV('sv-pas', '"' + val2 + '"');
+                replaceCursor('<span class="tinp">' + (val2||'(vacío)') + '</span>');
+                setWaiting(false);
+
+                delay(300, () => runLoginSearch());
+              });
+          });
+      });
+    });
+  });
+}
+
+function runLoginSearch() {
+  resaltarLinea(5);
+  setSV('sv-enc','None');
+  setExplain('encontrado = None — línea 445','Iniciamos la variable <span class="hi">encontrado</span> en None. Si ningún usuario coincide, quedará así al final del for. Es nuestro indicador de éxito o fallo.');
+
+  delay(400, () => {
+    resaltarLinea(6);
+    setExplain('for u in usuarios: — línea 446','El bucle <span class="hi">for</span> toma el PRIMER usuario de la lista y lo guarda en <span class="hi">u</span>. Ejecuta el cuerpo. Luego toma el segundo, tercero... hasta encontrar uno que coincida o agotar la lista.');
+
+    delay(500, () => {
+      resaltarLinea(7);
+      setExplain('if u["carnet"] == carnet AND u["password"] == password — líneas 447–448',`Python compara AMBOS campos al mismo tiempo con <span class="hi">and</span>. Buscando: carnet=<span class="ok">"${tmpCarnet}"</span> y password=<span class="ok">"${tmpPass}"</span>. <strong>Las dos</strong> condiciones deben ser True.`);
+
+      delay(600, () => {
+        const found = USUARIOS_ORIG.find(u => u.carnet === tmpCarnet && u.password === tmpPass);
+
+        if (found) {
+          resaltarLinea(9);
+          setSV('sv-enc', `{nombre:"${found.nombre}",rol:"${found.rol}"}`);
+          setExplain('encontrado = u — línea 448',`<span class="ok">¡Coincidencia!</span> El usuario con carnet <span class="ok">"${found.carnet}"</span> tiene esa contraseña. El diccionario completo se guarda en <span class="hi">encontrado</span>.`);
+
+          delay(400, () => {
+            resaltarLinea(10);
+            setExplain('break — línea 449','<span class="hi">break</span> detiene el for INMEDIATAMENTE. Ya encontramos al usuario, revisar el resto de la lista sería trabajo inútil.');
+
+            delay(400, () => {
+              resaltarLinea(11);
+              setExplain('if encontrado: — línea 451','<span class="hi">encontrado</span> tiene un diccionario (no es None), así que esta condición es <span class="ok">True</span>. Python entra al bloque de éxito.');
+
+              delay(400, () => {
+                resaltarLinea(12);
+                usuarioActual = found;
+                setSV('sv-ua', '"' + found.nombre + '"');
+                setSV('sv-rol', `<span class="badge ${found.rol==='admin'?'b-wa':'b-in'}">${found.rol}</span>`);
+                setExplain('usuario_actual = encontrado — línea 454','<span class="hi">usuario_actual</span> (variable GLOBAL) ahora apunta al diccionario del usuario que inició sesión. Todas las otras funciones (menu_principal, solicitar_prestamo, etc.) la leerán para saber quién está usando el sistema.');
+
+                delay(500, () => {
+                  resaltarLinea(13);
+                  setSV('sv-ret', '<span class="badge b-ok">True</span>');
+                  tBlank();
+                  tLine(`<span class="tok">  ✓ Bienvenido, ${found.nombre}!</span>`);
+                  setExplain('return True — línea 457','La función retorna <span class="ok">True</span> a main(). En main(), <span class="hi">exito = True</span>, así que el programa salta al bucle interno del menú.');
+
+                  delay(800, () => {
+                    loggedIn = true;
+                    mostrarMenuYHabilitar(found);
+                  });
+                });
+              });
+            });
+          });
+        } else {
+          // FALLO
+          resaltarLinea(11);
+          setSV('sv-enc','None');
+          setExplain('if encontrado: — línea 451','<span class="hi">encontrado</span> sigue siendo None (no hubo coincidencia), así que la condición es <span class="er">False</span>. Python va al else.');
+
+          delay(400, () => {
+            resaltarLinea(14);
+            setSV('sv-ret', '<span class="badge b-er">False</span>');
+            tBlank();
+            tLine('<span class="terr">  ✗ Carnet o contraseña incorrectos.</span>');
+            setExplain('return False — línea 462','La función retorna <span class="er">False</span> a main(). En main(), <span class="hi">exito = False</span>, así que el programa preguntará si el usuario quiere reintentar.');
+
+            delay(700, () => {
+              renderCodigo('inicio');
+              tBlank();
+              setWaiting(true);
+              tLine('<span class="tmut">  ¿Deseas intentar de nuevo? (s/n): </span><span class="tcur"></span>');
+              setSV('sv-fn','main()');
+              updateStack([{fn:'__main__',ln:1133},{fn:'main()',ln:1082}]);
+
+              pedirInput('¿Reintentar?','Escribe "s" para intentar de nuevo o "n" para terminar', (v) => {
+                replaceCursor('<span class="tinp">' + (v||'n') + '</span>');
+                setWaiting(false);
+                if ((v||'n').toLowerCase() === 's') {
+                  setExplain('continue — línea 1086','<span class="hi">continue</span> salta al inicio del while externo. El programa vuelve a llamar a <span class="hi">login()</span>.');
+                  delay(500, () => doLogin());
+                } else {
+                  setExplain('break — línea 1085','<span class="hi">break</span> sale del while externo. El programa termina. Para volver a usar el sistema hay que ejecutarlo de nuevo.');
+                  tLine('<span class="tmut">  Hasta luego.</span>');
+                  document.getElementById('btn-ini').disabled = false;
+                }
+              });
+            });
+          });
+        }
+      });
+    });
+  });
+}
+
+function mostrarMenuYHabilitar(found) {
+  renderCodigo('menu');
+  setSV('sv-fn','main() → menu_principal()');
+  setSV('sv-fase','<span class="badge b-ok">sesión activa</span>');
+  setPhase('MENÚ');
+  updateStack([{fn:'__main__',ln:1133},{fn:'main()',ln:1095}]);
+  resaltarLinea(0);
+  setExplain('while True interno + menu_principal() — líneas 1094–1095','El bucle INTERNO mantiene el menú activo. Después de cada operación vuelve aquí. <span class="hi">menu_principal()</span> muestra el menú y espera la opción del usuario. El menú varía según el <span class="hi">rol</span>.');
+
+  tBlank();
+  tSep('MENÚ PRINCIPAL');
+  tLine(`<span class="tmut">  Usuario: </span><span class="tinfo">${found.nombre}</span><span class="tmut"> (${found.rol.toUpperCase()})</span>`);
+  tSep();
+  tLine('<span class="tmut">  1. Ver catálogo de libros</span>');
+  tLine('<span class="tmut">  2. Ver préstamos activos</span>');
+  tLine('<span class="tmut">  3. Solicitar préstamo</span>');
+  tLine('<span class="tmut">  4. Devolver libro</span>');
+  tLine('<span class="tmut">  5. Ver historial</span>');
+  if (found.rol === 'admin') tLine('<span class="twarn">  6. Panel de administración</span>');
+  tLine('<span class="tmut">  0. Cerrar sesión</span>');
+  tSep();
+  tLine('<span class="tmut">  &gt; Elige una opción: </span><span class="tcur"></span>');
+
+  enableOps(true, found.rol);
+}
+
+// ═══════════════════════════════════════════════
+// OPERACIONES RÁPIDAS
+// ═══════════════════════════════════════════════
+function opRapida(op) {
+  if (!loggedIn) return;
+  deactivarOps();
+  const idMap = {catalogo:'ob1',prestamos:'ob2',pedirLibro:'ob3',devolver:'ob4',historial:'ob5',admin:'ob6',logout:'ob0'};
+  const btn = document.getElementById(idMap[op]);
+  if (btn) btn.classList.add('aop');
+  termClear();
+  removeCursor();
+
+  const ops = {catalogo:opCatalogo, prestamos:opPrestamos, pedirLibro:opPedirLibro,
+               devolver:opDevolver, historial:opHistorial, admin:opAdmin, logout:opLogout};
+  if (ops[op]) ops[op]();
+}
+
+function removeCursor() {
+  document.querySelectorAll('.tcur').forEach(e => e.remove());
+}
+
+function replaceCursor(html) {
+  const cursors = document.querySelectorAll('.tcur');
+  if (cursors.length) cursors[cursors.length-1].outerHTML = html;
+}
+
+function delay(ms, fn) { setTimeout(fn, ms); }
+
+// ── CATÁLOGO ────────────────────────────────────
+function opCatalogo() {
+  renderCodigo('catalogo');
+  setSV('sv-fn','ver_catalogo()');
+  setPhase('CATÁLOGO');
+  updateStack([{fn:'main()',ln:1099},{fn:'ver_catalogo()',ln:511}]);
+  resaltarLinea(0);
+  setExplain('ver_catalogo() — línea 511','Muestra todos los libros del sistema en formato de tabla.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    tSep('CATÁLOGO DE LIBROS');
+    tLine(`<span class="tmut">  ${'ID'.padEnd(4)} ${'TITULO'.padEnd(28)} ${'AUTOR'.padEnd(22)} ESTADO</span>`);
+    tSep();
+
+    delay(300, () => {
+      resaltarLinea(2);
+      setExplain('for libro in libros: — línea 527','El for recorre CADA diccionario de la lista libros uno a uno, mostrando una fila por cada libro.');
+
+      D.libros.forEach((l, i) => {
+        delay(150 * i, () => {
+          resaltarLinea(3);
+          setExplain(`Expresión ternaria — libro #${l.id}`,`<span class="hi">estado = "Disponible" if libro["disponible"] else "Prestado"</span>. Como disponible=${l.disponible} → resultado: <span class="${l.disponible?'ok':'er'}">"${l.disponible?'Disponible':'Prestado'}"</span>`);
+          const est = l.disponible
+            ? '<span class="tok">Disponible</span>'
+            : '<span class="terr">Prestado  </span>';
+          tLine(`<span class="tmut">  ${String(l.id).padEnd(4)} ${l.titulo.substring(0,26).padEnd(28)} ${l.autor.substring(0,20).padEnd(22)} </span>${est}`);
+
+          if (i === D.libros.length - 1) {
+            delay(300, () => {
+              resaltarLinea(6);
+              const nd = D.libros.filter(x=>x.disponible).length;
+              setExplain('sum() con generador — línea 542',`<span class="hi">sum(1 for l in libros if l["disponible"])</span> recorre la lista sumando 1 por cada libro disponible. Resultado: <span class="ok">${nd} disponibles</span>, ${D.libros.length-nd} prestados.`);
+              tSep();
+              tLine(`<span class="tmut">  Total: ${D.libros.length} | Disponibles: ${nd} | Prestados: ${D.libros.length-nd}</span>`);
+              delay(300, () => {
+                resaltarLinea(7);
+                setExplain('pausar() — línea 545','<span class="hi">pausar()</span> llama a input() sin guardar el resultado. El programa espera Enter antes de volver al menú.');
+                mostrarMenuYHabilitar(usuarioActual);
+              });
+            });
+          }
+        });
+      });
+    });
+  });
+}
+
+// ── PRÉSTAMOS ACTIVOS ────────────────────────────
+function opPrestamos() {
+  renderCodigo('prestamos');
+  setSV('sv-fn','ver_prestamos()');
+  setPhase('PRÉSTAMOS');
+  updateStack([{fn:'main()',ln:1101},{fn:'ver_prestamos()',ln:552}]);
+  resaltarLinea(0);
+  setExplain('ver_prestamos() — línea 552','Muestra solo los préstamos que aún están activos.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    const activos = D.prestamos.filter(p => p.estado === 'activo');
+    setExplain('List comprehension — línea 563',`<span class="hi">[p for p in prestamos if p["estado"] == "activo"]</span> — crea una nueva lista filtrando. De ${D.prestamos.length} préstamos totales, <span class="ok">${activos.length} están activos</span>.`);
+
+    delay(400, () => {
+      if (!activos.length) {
+        resaltarLinea(2);
+        setExplain('if not activos: return — línea 566','La lista está vacía (not activos es True). Se imprime el aviso y return sale de la función.');
+        tLine('<span class="twarn">  No hay préstamos activos.</span>');
+        delay(500, () => mostrarMenuYHabilitar(usuarioActual));
+        return;
+      }
+
+      tSep('PRÉSTAMOS ACTIVOS');
+      tLine(`<span class="tmut">  ${'#'.padEnd(4)} ${'LIBRO'.padEnd(26)} ${'ESTUDIANTE'.padEnd(18)} DEVOLVER</span>`);
+      tSep();
+
+      resaltarLinea(3);
+      setExplain('for p in activos: — línea 574','Recorre cada préstamo activo para mostrarlo.');
+
+      activos.forEach((p, i) => {
+        delay(350 * i, () => {
+          resaltarLinea(4);
+          setExplain(`buscar_libro_por_id(${p.libro_id}) — línea 577`,'Llama a la función auxiliar que recorre la lista de libros buscando el que tenga ese id. Retorna el diccionario completo del libro.');
+          const libro = D.libros.find(l => l.id === p.libro_id);
+          delay(200, () => {
+            resaltarLinea(5);
+            setExplain(`buscar_usuario_por_carnet("${p.carnet}") — línea 578`,'Busca al usuario por carnet. Retorna el diccionario con nombre, rol, etc.');
+            const usuario = USUARIOS_ORIG.find(u => u.carnet === p.carnet);
+            tLine(`<span class="tmut">  ${String(p.id).padEnd(4)} ${(libro?libro.titulo:'?').substring(0,24).padEnd(26)} ${(usuario?usuario.nombre:p.carnet).substring(0,16).padEnd(18)} ${p.fecha_devolucion}</span>`);
+            if (i === activos.length - 1) {
+              delay(400, () => {
+                tSep();
+                tLine(`<span class="tmut">  Total activos: ${activos.length}</span>`);
+                mostrarMenuYHabilitar(usuarioActual);
+              });
+            }
+          });
+        });
+      });
+    });
+  });
+}
+
+// ── PEDIR LIBRO ─────────────────────────────────
+function opPedirLibro() {
+  renderCodigo('pedirLibro');
+  setSV('sv-fn','solicitar_prestamo()');
+  setPhase('PEDIR LIBRO');
+  updateStack([{fn:'main()',ln:1103},{fn:'solicitar_prestamo()',ln:600}]);
+  resaltarLinea(0);
+  setExplain('solicitar_prestamo() — línea 600','La función más importante. Registra un préstamo completo en 7 pasos.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    setExplain('global contador_prestamo — línea 612','Necesitamos modificar el contador global. Sin <span class="hi">global</span>, Python crearía una variable local que desaparecería al terminar la función y el contador no se incrementaría.');
+
+    delay(400, () => {
+      resaltarLinea(2);
+      const disp = D.libros.filter(l => l.disponible);
+      setExplain('List comprehension — línea 618',`<span class="hi">[l for l in libros if l["disponible"]]</span> — filtra los libros disponibles. Resultado: <span class="ok">${disp.length} disponibles</span> de ${D.libros.length}.`);
+
+      tSep('SOLICITAR PRÉSTAMO');
+      tLine('<span class="tmut">  LIBROS DISPONIBLES:</span>');
+      tLine(`<span class="tmut">  ${'ID'.padEnd(4)} ${'TITULO'.padEnd(28)} AUTOR</span>`);
+      tSep();
+      disp.forEach(l => tLine(`<span class="tmut">  ${String(l.id).padEnd(4)} ${l.titulo.substring(0,26).padEnd(28)} ${l.autor.substring(0,20)}</span>`));
+      tSep();
+
+      delay(400, () => {
+        resaltarLinea(3, 'hl-wait');
+        setExplain('try: int(input()) — línea 639','Dentro de un <span class="hi">try</span>: si el usuario escribe letras, <span class="hi">int()</span> lanzaría un ValueError. El <span class="hi">except</span> lo captura y muestra un mensaje amigable en vez de que el programa se caiga abruptamente.');
+        tLine('<span class="tmut">  ID del libro a prestar (0 para cancelar): </span><span class="tcur"></span>');
+        setWaiting(true);
+
+        pedirInput('ID del libro', `Disponibles: ${disp.map(l=>l.id).join(', ')} — escribe 0 para cancelar`, (val) => {
+          replaceCursor('<span class="tinp">' + (val||'0') + '</span>');
+          const id = parseInt(val);
+          if (!val || isNaN(id) || id === 0) { mostrarMenuYHabilitar(usuarioActual); return; }
+
+          resaltarLinea(4);
+          const libro = D.libros.find(l => l.id === id);
+          setExplain(`buscar_libro_por_id(${id}) — línea 652`,'Recorre la lista buscando el libro con ese id. Retorna el diccionario completo o None si no existe.');
+
+          delay(400, () => {
+            if (!libro) {
+              tLine('<span class="terr">  No existe un libro con ese ID.</span>');
+              delay(500, () => mostrarMenuYHabilitar(usuarioActual));
+              return;
+            }
+            if (!libro.disponible) {
+              tLine('<span class="terr">  Ese libro no está disponible.</span>');
+              delay(500, () => mostrarMenuYHabilitar(usuarioActual));
+              return;
+            }
+
+            resaltarLinea(5);
+            setExplain(`if usuario_actual["rol"] == "estudiante": — línea 671`,`El rol actual es <span class="hi">"${usuarioActual.rol}"</span>. ${usuarioActual.rol==='estudiante'?'Como es estudiante, el préstamo es para él mismo automáticamente.':'Como es admin, debe escribir el carnet del estudiante que recibirá el libro.'}`);
+
+            delay(400, () => {
+              resaltarLinea(6);
+              const carnet_est = usuarioActual.carnet;
+              tLine(`<span class="tmut">  Estudiante: ${usuarioActual.nombre} (${carnet_est})</span>`);
+
+              delay(300, () => {
+                resaltarLinea(7);
+                const hoy = new Date();
+                const dev = new Date(hoy);
+                dev.setDate(dev.getDate() + 15);
+                const fhoy = hoy.toISOString().split('T')[0];
+                const fdev = dev.toISOString().split('T')[0];
+                setExplain('date.today() + timedelta(days=15) — líneas 693–694',`<span class="hi">date.today()</span> = <span class="ok">${fhoy}</span>. <span class="hi">timedelta(days=15)</span> representa 15 días. Al sumarlos: devolver antes del <span class="ok">${fdev}</span>.`);
+
+                tLine(`<span class="tmut">  Libro      : ${libro.titulo}</span>`);
+                tLine(`<span class="tmut">  Autor      : ${libro.autor}</span>`);
+                tLine(`<span class="tmut">  Préstamo   : ${fhoy}</span>`);
+                tLine(`<span class="twarn">  Devolución : ${fdev} (15 días)</span>`);
+
+                delay(400, () => {
+                  resaltarLinea(9, 'hl-wait');
+                  tLine('<span class="tmut">  ¿Confirmar préstamo? (s/n): </span><span class="tcur"></span>');
+                  setWaiting(true);
+
+                  pedirInput('Confirmar préstamo','Escribe "s" para confirmar o "n" para cancelar', (conf) => {
+                    replaceCursor('<span class="tinp">' + (conf||'n') + '</span>');
+                    if ((conf||'n').toLowerCase() !== 's') {
+                      tLine('<span class="tmut">  Préstamo cancelado.</span>');
+                      delay(400, () => mostrarMenuYHabilitar(usuarioActual));
+                      return;
+                    }
+
+                    resaltarLinea(10);
+                    setExplain('nuevo_prestamo = {...} — línea 717','Se crea el diccionario con todos los datos. El <span class="hi">id</span> usa el valor actual del contador.');
+
+                    delay(400, () => {
+                      resaltarLinea(11);
+                      const np = {id:D.cPrestamo,libro_id:libro.id,carnet:carnet_est,fecha_prestamo:fhoy,fecha_devolucion:fdev,estado:'activo'};
+                      D.prestamos.push(np);
+                      setExplain('prestamos.append(nuevo_prestamo) — línea 726','<span class="hi">.append()</span> agrega el diccionario al FINAL de la lista. La lista creció en 1 elemento. Puedes verlo en el panel derecho.');
+                      renderDB();
+
+                      delay(400, () => {
+                        resaltarLinea(12);
+                        D.cPrestamo++;
+                        setSV('sv-cp', String(D.cPrestamo));
+                        setExplain(`contador_prestamo += 1 — línea 727`,`El contador aumentó de ${D.cPrestamo-1} a <span class="ok">${D.cPrestamo}</span>. Así el próximo préstamo tendrá un ID diferente.`);
+
+                        delay(400, () => {
+                          resaltarLinea(13);
+                          libro.disponible = false;
+                          renderDB();
+                          setExplain('libro["disponible"] = False — línea 730','Modifica el diccionario por referencia. Como Python pasa listas y diccionarios por referencia (no por copia), este cambio se refleja inmediatamente en la lista libros. El libro desaparece del catálogo disponible.');
+
+                          delay(400, () => {
+                            resaltarLinea(14);
+                            D.historial.push({tipo:'prestamo',descripcion:`${usuarioActual.nombre} solicitó '${libro.titulo}'`,fecha:fhoy});
+                            tBlank();
+                            tLine('<span class="tok">  ✓ Préstamo registrado exitosamente.</span>');
+                            tLine(`<span class="tmut">  Comprobante: comprobante_${String(np.id).padStart(3,'0')}.txt</span>`);
+                            setExplain('generar_comprobante() — línea 746','Llama a la función que crea el archivo .txt en disco. Usa <span class="hi">datetime.now()</span> para la hora exacta, <span class="hi">os.getcwd()</span> para la ruta y <span class="hi">with open(ruta,"w") as f:</span> para escribir el archivo garantizando que se cierre correctamente.');
+
+                            delay(600, () => mostrarMenuYHabilitar(usuarioActual));
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+// ── DEVOLVER ─────────────────────────────────────
+function opDevolver() {
+  renderCodigo('devolver');
+  setSV('sv-fn','devolver_libro()');
+  setPhase('DEVOLVER');
+  updateStack([{fn:'main()',ln:1105},{fn:'devolver_libro()',ln:755}]);
+  resaltarLinea(0);
+  setExplain('devolver_libro() — línea 755','Cambia el estado del préstamo a "devuelto" y libera el libro.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    const activos = D.prestamos.filter(p => p.estado === 'activo');
+    setExplain('List comprehension — línea 765',`Filtra los préstamos activos. Encontró <span class="ok">${activos.length}</span>.`);
+
+    tSep('DEVOLVER LIBRO');
+    tLine(`<span class="tmut">  ${'ID'.padEnd(4)} ${'LIBRO'.padEnd(26)} ${'ESTUDIANTE'.padEnd(18)} DEVOLUCIÓN</span>`);
+    tSep();
+    activos.forEach(p => {
+      const l = D.libros.find(x => x.id === p.libro_id);
+      const u = USUARIOS_ORIG.find(x => x.carnet === p.carnet);
+      tLine(`<span class="tmut">  ${String(p.id).padEnd(4)} ${(l?l.titulo:'?').substring(0,24).padEnd(26)} ${(u?u.nombre:p.carnet).substring(0,16).padEnd(18)} ${p.fecha_devolucion}</span>`);
+    });
+    tSep();
+
+    delay(400, () => {
+      resaltarLinea(2, 'hl-wait');
+      tLine('<span class="tmut">  ID del préstamo a devolver (0 cancelar): </span><span class="tcur"></span>');
+      setWaiting(true);
+
+      pedirInput('ID del préstamo', `Activos: ${activos.map(p=>p.id).join(', ')}`, (val) => {
+        replaceCursor('<span class="tinp">' + (val||'0') + '</span>');
+        const id = parseInt(val);
+        if (!val || isNaN(id) || id === 0) { mostrarMenuYHabilitar(usuarioActual); return; }
+
+        resaltarLinea(3);
+        setExplain('for p in prestamos: — línea 797','Busca el préstamo con ese ID verificando además que esté activo.');
+
+        delay(400, () => {
+          resaltarLinea(4);
+          const pr = D.prestamos.find(p => p.id === id && p.estado === 'activo');
+          setExplain('if p["id"] == id AND estado == "activo": — línea 799',`Doble condición: el ID debe coincidir Y debe estar activo. ${pr?'<span class="ok">¡Encontrado!</span>':'<span class="er">No encontrado.</span>'}`);
+
+          delay(400, () => {
+            if (!pr) {
+              tLine('<span class="terr">  No se encontró ese préstamo activo.</span>');
+              delay(500, () => mostrarMenuYHabilitar(usuarioActual));
+              return;
+            }
+
+            resaltarLinea(5);
+            pr.estado = 'devuelto';
+            renderDB();
+            setExplain('prestamo["estado"] = "devuelto" — línea 815','Modifica el diccionario por referencia. El cambio se refleja en la lista <span class="hi">prestamos</span> inmediatamente. El estado cambia de "activo" a "devuelto".');
+
+            delay(500, () => {
+              resaltarLinea(6);
+              const libro = D.libros.find(l => l.id === pr.libro_id);
+              if (libro) libro.disponible = true;
+              renderDB();
+              setExplain('libro["disponible"] = True — línea 820','El libro queda disponible de nuevo. Puedes verlo en el panel derecho: el libro dejó de estar resaltado en amarillo (prestado) y vuelve al estado normal (disponible).');
+
+              tBlank();
+              tLine(`<span class="tok">  ✓ Libro '${libro?libro.titulo:'?'}' devuelto correctamente.</span>`);
+              D.historial.push({tipo:'devolucion',descripcion:`Devolvió '${libro?libro.titulo:'?'}'`,fecha:new Date().toISOString().split('T')[0]});
+
+              delay(600, () => mostrarMenuYHabilitar(usuarioActual));
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+// ── HISTORIAL ─────────────────────────────────────
+function opHistorial() {
+  renderCodigo('historial');
+  setSV('sv-fn','ver_historial()');
+  setPhase('HISTORIAL');
+  updateStack([{fn:'main()',ln:1107},{fn:'ver_historial()',ln:838}]);
+  resaltarLinea(0);
+  setExplain('ver_historial() — línea 838','Muestra todos los eventos del sistema, el más reciente primero.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    setExplain('reversed(historial) — línea 857','<span class="hi">reversed()</span> recorre la lista de atrás hacia adelante. Los eventos nuevos se agregan al final con .append(), así al invertir quedan primero.');
+
+    tSep('HISTORIAL DE MOVIMIENTOS');
+    tLine(`<span class="tmut">  ${'TIPO'.padEnd(12)} ${'FECHA'.padEnd(12)} DESCRIPCIÓN</span>`);
+    tSep();
+
+    const rev = [...D.historial].reverse();
+    rev.forEach((e, i) => {
+      delay(200 * i, () => {
+        resaltarLinea(2);
+        resaltarLinea(3);
+        const tipo = e.tipo.toUpperCase();
+        const icono = e.tipo==='prestamo'?'>>':e.tipo==='devolucion'?'<<':'++';
+        const col = e.tipo==='prestamo'?'tinfo':e.tipo==='devolucion'?'tok':'twarn';
+        tLine(`<span class="${col}">  ${icono} ${tipo.padEnd(12)}</span><span class="tmut"> ${e.fecha.padEnd(12)} ${e.descripcion}</span>`);
+        if (i === rev.length - 1) {
+          delay(300, () => {
+            tSep();
+            tLine(`<span class="tmut">  Total: ${D.historial.length} registros</span>`);
+            mostrarMenuYHabilitar(usuarioActual);
+          });
+        }
+      });
+    });
+  });
+}
+
+// ── ADMIN ─────────────────────────────────────────
+function opAdmin() {
+  if (!usuarioActual || usuarioActual.rol !== 'admin') {
+    tLine('<span class="terr">  Acceso denegado. Solo el administrador puede acceder.</span>');
+    delay(500, () => mostrarMenuYHabilitar(usuarioActual));
+    return;
+  }
+  renderCodigo('admin');
+  setSV('sv-fn','panel_admin()');
+  setPhase('ADMIN');
+  updateStack([{fn:'main()',ln:1111},{fn:'panel_admin()',ln:880}]);
+  resaltarLinea(0);
+  setExplain('panel_admin() — línea 880','Submenú exclusivo del administrador con su propio bucle while.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    setExplain('while True propio — línea 888','Este while mantiene el submenú ADMIN abierto. Solo sale cuando el admin elige "0" (break). Es un bucle dentro del bucle del menú principal.');
+
+    tSep('PANEL DE ADMINISTRACIÓN');
+    tLine('<span class="tmut">  1. Registrar nuevo estudiante</span>');
+    tLine('<span class="tmut">  2. Ver todos los usuarios</span>');
+    tLine('<span class="tmut">  3. Agregar nuevo libro al catálogo</span>');
+    tLine('<span class="tmut">  0. Volver al menú principal</span>');
+    tSep();
+
+    delay(400, () => {
+      resaltarLinea(2);
+      setExplain('pedir_opcion(["1","2","3","0"]) — línea 897','Solo acepta esas 4 opciones. Si el admin escribe otra cosa, el while interno de pedir_opcion vuelve a pedirla. El "6" no está en la lista porque este ya es el panel admin.');
+      tLine('<span class="tmut">  > Elige una opción: </span>');
+      delay(800, () => mostrarMenuYHabilitar(usuarioActual));
+    });
+  });
+}
+
+// ── LOGOUT ─────────────────────────────────────────
+function opLogout() {
+  renderCodigo('logout');
+  setSV('sv-fn','main()');
+  setPhase('LOGOUT');
+  updateStack([{fn:'__main__',ln:1133},{fn:'main()',ln:1116}]);
+  resaltarLinea(0);
+  setExplain('elif opcion == "0": — línea 1112','El usuario eligió cerrar sesión.');
+
+  delay(300, () => {
+    resaltarLinea(1);
+    tLine(`<span class="twarn">  Sesión cerrada. Hasta luego, ${usuarioActual.nombre}.</span>`);
+
+    delay(400, () => {
+      resaltarLinea(2);
+      setExplain('break — línea 1116','<span class="hi">break</span> rompe el while INTERNO (el del menú), pero NO el externo. El programa regresa al while externo que llama a login() de nuevo. Otro usuario puede iniciar sesión sin reiniciar el programa.');
+
+      delay(500, () => {
+        resaltarLinea(3);
+        loggedIn = false;
+        usuarioActual = null;
+        setSV('sv-ua','None'); setSV('sv-rol','—');
+        setSV('sv-car','—'); setSV('sv-pas','—');
+        setSV('sv-enc','None'); setSV('sv-ret','—');
+        setSV('sv-fase','<span class="badge b-dm">login</span>');
+        enableOps(false);
+        deactivarOps();
+        updateStack([{fn:'__main__',ln:1133},{fn:'main()',ln:1078}]);
+        setExplain('while True externo → login() — línea 1074–1078','Volvemos al bucle externo. Este llama a <span class="hi">login()</span> de nuevo. El sistema está listo para que otro usuario inicie sesión.');
+
+        delay(800, () => doLogin());
+      });
+    });
+  });
+}
+
+// INIT
+renderCodigo('inicio');
+renderDB();
+</script>
+</body>
+</html>
